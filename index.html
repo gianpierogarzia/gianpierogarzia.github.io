@@ -1,0 +1,2486 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoilSwap — Marketplace Wingfoil, Parawing, Foil &amp; eFoil</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              800: '#0f2942',
+              900: '#0a192f',
+              950: '#040d1a',
+            },
+            ocean: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f4f7fa;
+      color: #0f172a;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp 0.2s ease-out forwards; }
+  </style>
+  <!-- Libreria ufficiale Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- ==================== 1. HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3 md:gap-5">
+        <!-- Logo -->
+        <button type="button" onclick="resetAllFilters(); state.category = null; renderCategoryTabs(); renderTechFilters(); renderListings();" class="flex items-center gap-2.5 shrink-0 text-left group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-navy-900 to-ocean-600 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 17c3-2 6-2 9 0s6 2 9 0"/>
+              <path d="M12 4v10"/>
+              <path d="M5 11l7-7 7 7"/>
+              <path d="M8 14h8"/>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <div class="flex items-center gap-2">
+              <span class="text-xl font-extrabold tracking-tight text-navy-900">Foil<span class="text-ocean-600">Swap</span></span>
+              <span id="supabaseStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Supabase connesso
+              </span>
+            </div>
+            <span class="hidden sm:block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Wingfoil • Parawing • Foil • eFoil</span>
+          </div>
+        </button>
+
+        <!-- Search Bar (Desktop & Tablet) -->
+        <div class="flex-1 max-w-xl relative hidden md:block">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Cerca wingfoil, parawing, foil, marca, città o paese..."
+            class="w-full pl-10 pr-9 py-2.5 bg-slate-100 hover:bg-slate-200/70 focus:bg-white border border-transparent focus:border-ocean-500 rounded-full text-sm transition-all outline-none"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            onclick="clearSearch()"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+            aria-label="Cancella ricerca"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Header Action Buttons -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- + Vendi CTA -->
+          <button
+            type="button"
+            onclick="requireAuth(openSellModal)"
+            class="bg-gradient-to-r from-navy-900 to-ocean-600 hover:from-navy-800 hover:to-ocean-700 text-white text-xs sm:text-sm font-semibold px-3.5 sm:px-4 py-2.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 active:scale-95"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14"/><path d="M5 12h14"/>
+            </svg>
+            <span>Vendi</span>
+          </button>
+
+          <!-- Messaggi Icon -->
+          <button
+            type="button"
+            onclick="openInboxModal()"
+            class="relative p-2.5 rounded-full text-slate-600 bg-slate-100 hover:bg-slate-200 hover:text-navy-900 transition-colors"
+            title="Messaggi"
+            aria-label="Apri messaggi"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span id="unreadMsgBadge" class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow">1</span>
+          </button>
+
+          <!-- Profilo / Accedi -->
+          <button
+            id="profileNavBtn"
+            type="button"
+            onclick="handleProfileButton()"
+            class="flex items-center gap-2 p-1.5 sm:pr-3 rounded-full border border-slate-200 bg-white hover:bg-slate-100 transition-colors"
+            title="Profilo utente"
+          >
+            <span id="profileNavAvatar" class="w-7 h-7 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+            </span>
+            <span id="profileNavLabel" class="hidden sm:inline text-xs font-semibold text-slate-700">Accedi</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 2. DARK HERO BANNER ==================== -->
+  <section class="bg-gradient-to-r from-navy-950 via-navy-900 to-sky-800 text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="max-w-2xl">
+        <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-tight">
+          Il marketplace dedicato a Wingfoil, Parawing ed eFoil
+        </h1>
+        <p class="text-sky-100 text-xs sm:text-sm mt-2 leading-relaxed">
+          Compra e vendi attrezzatura usata in totale sicurezza con pagamenti protetti, upload fino a 5 foto su cloud e spedizioni integrate fino alla consegna.
+        </p>
+      </div>
+      <div class="flex items-center gap-3 shrink-0 text-xs">
+        <div class="bg-white/10 rounded-xl px-4 py-2.5 text-center backdrop-blur-sm border border-white/10">
+          <span id="statTotalListings" class="block text-lg font-extrabold text-white">9</span>
+          <span class="text-sky-100">Annunci attivi</span>
+        </div>
+        <div class="bg-white/10 rounded-xl px-4 py-2.5 text-center backdrop-blur-sm border border-white/10">
+          <span class="block text-lg font-extrabold text-sky-300">100%</span>
+          <span class="text-sky-100">Pagamento sicuro</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. CATEGORY TABS (6 EQUAL-WIDTH, NO "TUTTI" TAB) ==================== -->
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div id="categoryTabs" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-center"></div>
+      <p class="text-[11px] text-slate-400 mt-2 text-center sm:text-left">
+        Suggerimento: clicca di nuovo sulla categoria selezionata per deselezionarla e visualizzare tutti gli annunci.
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================== 4. PERSISTENT 'DOVE:' LOCATION BAR ==================== -->
+  <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+    <div class="bg-slate-200/75 border border-slate-300/80 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center gap-3 shadow-sm">
+      <div class="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-navy-900 shrink-0 px-1">
+        <svg class="w-4 h-4 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+        <span>Dove:</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1">
+        <select
+          id="filterCountry"
+          aria-label="Paese"
+          class="w-full text-sm font-medium bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-800 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 cursor-pointer"
+        >
+          <option value="Tutti">Tutti i Paesi</option>
+        </select>
+
+        <input
+          id="filterCity"
+          type="text"
+          aria-label="Città o Spot"
+          placeholder="Città / Spot (es. Roma, Torbole, Tarifa...)"
+          class="w-full text-sm font-medium bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-800 placeholder-slate-400 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
+        />
+      </div>
+
+      <button
+        type="button"
+        onclick="resetAllFilters()"
+        class="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 hover:text-navy-900 transition-colors shrink-0"
+      >
+        Azzera filtri
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== 5. STICKY CATEGORY-SPECIFIC FILTERS BAR ==================== -->
+  <div id="stickyTechBar" class="sticky top-16 z-30 bg-slate-50/95 backdrop-blur-md border-b border-slate-200/90 shadow-sm hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+      <div id="dynamicTechFilters"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. LISTINGS GRID ==================== -->
+  <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 px-0.5">
+      <div class="flex items-center gap-2">
+        <span id="resultsCount" class="text-sm font-semibold text-slate-600">0 annunci trovati</span>
+        <button id="activeFavChip" type="button" onclick="toggleFavOnly()" class="hidden items-center gap-1 text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200 px-2.5 py-0.5 rounded-full">
+          Solo preferiti ×
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <label for="sortSelect" class="text-xs text-slate-400">Ordina:</label>
+        <select id="sortSelect" class="text-xs font-semibold bg-transparent text-slate-700 outline-none cursor-pointer">
+          <option value="recent">Più recenti</option>
+          <option value="price_asc">Prezzo crescente</option>
+          <option value="price_desc">Prezzo decrescente</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="listingsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+
+    <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center bg-white rounded-3xl border border-slate-200">
+      <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-800">Nessun annuncio trovato</h3>
+      <p class="text-sm text-slate-500 mt-1 max-w-sm">Prova a modificare i filtri tecnici o la località, oppure azzera i filtri.</p>
+      <button type="button" onclick="resetAllFilters()" class="mt-4 px-5 py-2.5 rounded-full bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition-colors">
+        Azzera filtri
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== HORIZONTAL ADV BANNER ABOVE FOOTER ==================== -->
+  <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4 mb-2">
+    <div class="relative overflow-hidden rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50 via-white to-sky-50 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">
+          ADV
+        </div>
+        <div>
+          <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full mb-1">Spazio pubblicitario partner</span>
+          <h3 class="text-sm sm:text-base font-extrabold text-navy-900">Scuola Wingfoil &amp; Noleggio — Sconto 15% per gli utenti FoilSwap</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Banner orizzontale ad alta visibilità posizionato prima del footer (ideale per brand, scuole e surf shop).</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onclick="showToast('Spazio ADV dimostrativo cliccato!')"
+        class="shrink-0 px-4 py-2 rounded-full bg-navy-900 hover:bg-sky-700 text-white text-xs font-bold transition-colors shadow-sm"
+      >
+        Scopri l'offerta
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-white border-t border-slate-200 mt-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <p><strong class="text-navy-900">FoilSwap</strong> • Marketplace C2C per Wingfoil, Parawing, Foil, Tavole &amp; eFoil</p>
+      <p>Pagamenti sicuri e spedizioni integrate</p>
+    </div>
+  </footer>
+
+  <!-- ==================== AUTH MODAL (CON MOSTRA/NASCONDI PASSWORD) ==================== -->
+  <div id="authModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-navy-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-fade-up">
+      <div class="bg-gradient-to-r from-navy-900 to-sky-700 px-6 py-5 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg">Accedi o Registrati</h3>
+          <p class="text-xs text-sky-100 mt-0.5">Autenticazione reale tramite Supabase Auth.</p>
+        </div>
+        <button type="button" onclick="closeModal('authModal')" class="text-white/80 hover:text-white p-1" aria-label="Chiudi">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-6">
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-5">
+          <button id="authTabLogin" type="button" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-sm font-bold bg-white text-navy-900 shadow-sm">Accedi</button>
+          <button id="authTabRegister" type="button" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-sm font-semibold text-slate-500">Registrati</button>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+            <input id="loginEmail" required type="email" placeholder="tu@esempio.it" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <div class="relative">
+              <input id="loginPassword" required type="password" placeholder="La tua password" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('loginPassword', this)"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 rounded-lg transition-colors"
+                aria-label="Mostra o nascondi password"
+                title="Mostra o nascondi password"
+              >
+                <svg class="w-4 h-4 eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="w-4 h-4 eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button
+              type="button"
+              onclick="openResetPasswordPanel()"
+              class="text-xs font-semibold text-sky-700 hover:text-sky-800 hover:underline transition-colors"
+            >
+              Password dimenticata?
+            </button>
+          </div>
+          <button id="loginSubmitBtn" type="submit" class="w-full py-2.5 rounded-full bg-navy-900 hover:bg-sky-600 text-white font-bold text-sm transition-colors">Accedi</button>
+        </form>
+
+        <form id="resetPasswordForm" onsubmit="handleResetPasswordSubmit(event)" class="hidden space-y-3">
+          <p class="text-xs text-slate-500 leading-relaxed">
+            Inserisci la tua email: ti invieremo un link per reimpostare la password.
+          </p>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+            <input id="resetPasswordEmail" required type="email" placeholder="tu@esempio.it" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          </div>
+          <button id="resetPasswordSubmitBtn" type="submit" class="w-full py-2.5 rounded-full bg-navy-900 hover:bg-sky-600 text-white font-bold text-sm transition-colors">
+            Invia link di recupero
+          </button>
+          <button
+            type="button"
+            onclick="closeResetPasswordPanel()"
+            class="w-full py-2 rounded-full text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+          >
+            Torna ad Accedi
+          </button>
+        </form>
+
+        <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nome completo</label>
+            <input id="regName" required type="text" placeholder="es. Matteo Rossi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+            <input id="regEmail" required type="email" placeholder="matteo@esempio.it" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <div class="relative">
+              <input id="regPassword" required type="password" minlength="6" placeholder="Min. 6 caratteri" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('regPassword', this)"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 rounded-lg transition-colors"
+                aria-label="Mostra o nascondi password"
+                title="Mostra o nascondi password"
+              >
+                <svg class="w-4 h-4 eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="w-4 h-4 eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Spot abituale</label>
+            <input id="regSpot" required type="text" placeholder="es. Maccarese, Italia" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          </div>
+          <button id="registerSubmitBtn" type="submit" class="w-full py-2.5 rounded-full bg-navy-900 hover:bg-sky-600 text-white font-bold text-sm transition-colors">Crea account</button>
+        </form>
+
+        <div class="relative my-5">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+          <div class="relative flex justify-center text-xs"><span class="bg-white px-2 text-slate-400">oppure</span></div>
+        </div>
+
+        <button type="button" onclick="loginDemo()" class="w-full py-2.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-sm transition-colors">
+          Entra con profilo demo (solo locale)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROFILE MODAL ==================== -->
+  <div id="profileModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-fade-up">
+      <div class="bg-navy-900 px-6 py-5 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div id="profileModalAvatar" class="w-12 h-12 rounded-full bg-sky-500 text-white font-extrabold text-lg flex items-center justify-center">RD</div>
+          <div>
+            <h3 id="profileModalName" class="font-bold text-base">Rider Demo</h3>
+            <p id="profileModalSpot" class="text-xs text-sky-200">Roma, Italia</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('profileModal')" class="text-white/70 hover:text-white" aria-label="Chiudi">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="px-5 pt-4 bg-white border-b border-slate-100 shrink-0">
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-4">
+          <button id="profileTabSummary" type="button" onclick="switchProfileTab('summary')" class="py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-sm transition-all">
+            Riepilogo
+          </button>
+          <button id="profileTabMyListings" type="button" onclick="switchProfileTab('listings')" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-500 hover:text-navy-900 transition-all">
+            I miei Annunci (<span id="profileMyListingsTabCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1">
+        <div id="profileSummaryPanel">
+          <div class="grid grid-cols-3 gap-2.5 mb-5 text-center">
+            <button type="button" onclick="closeModal('profileModal'); state.favOnly = true; updateMetaChips(); renderListings();" class="bg-rose-50 border border-rose-100 hover:border-rose-300 rounded-2xl p-3 transition-colors">
+              <div id="profileFavCount" class="text-xl font-extrabold text-rose-600">0</div>
+              <div class="text-[11px] font-semibold text-slate-600">Preferiti</div>
+            </button>
+            <button type="button" onclick="closeModal('profileModal'); openInboxModal();" class="bg-sky-50 border border-sky-100 hover:border-sky-300 rounded-2xl p-3 transition-colors">
+              <div id="profileMsgCount" class="text-xl font-extrabold text-sky-700">0</div>
+              <div class="text-[11px] font-semibold text-slate-600">Messaggi</div>
+            </button>
+            <button type="button" onclick="switchProfileTab('listings')" class="bg-emerald-50 border border-emerald-100 hover:border-emerald-300 rounded-2xl p-3 transition-colors">
+              <div id="profileMyListingsCount" class="text-xl font-extrabold text-emerald-700">0</div>
+              <div class="text-[11px] font-semibold text-slate-600">Annunci</div>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal('profileModal'); openInboxModal();" class="text-xs font-bold text-sky-700 hover:underline">
+              Apri Messaggi
+            </button>
+            <button type="button" onclick="logout()" class="px-4 py-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition-colors">
+              Esci dall'account
+            </button>
+          </div>
+        </div>
+
+        <div id="profileMyListingsPanel" class="hidden space-y-3">
+          <div class="flex items-center justify-between mb-1">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Annunci pubblicati</h4>
+            <button type="button" onclick="closeModal('profileModal'); openSellModal();" class="text-xs font-bold text-sky-600 hover:underline">
+              + Nuovo annuncio
+            </button>
+          </div>
+          <div id="myListingsContainer" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MESSAGES INBOX MODAL ==================== -->
+  <div id="inboxModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-navy-950/60 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl h-[80vh] flex flex-col overflow-hidden animate-fade-up">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-base">Messaggi ricevuti e inviati</h3>
+        <button type="button" onclick="closeModal('inboxModal')" class="p-1.5 rounded-full hover:bg-white/10" aria-label="Chiudi">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        <div id="inboxList" class="w-full md:w-72 border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50 overflow-y-auto divide-y divide-slate-200/70 shrink-0 max-h-44 md:max-h-full"></div>
+        <div class="flex-1 flex flex-col bg-white overflow-hidden">
+          <div id="inboxChatHeader" class="px-5 py-3 border-b border-slate-100 bg-slate-50/50 text-sm font-semibold text-slate-500">Seleziona una conversazione</div>
+          <div id="inboxChatBody" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50"></div>
+          <form id="inboxReplyForm" onsubmit="handleInboxReply(event)" class="hidden p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+            <input id="inboxReplyInput" type="text" placeholder="Scrivi un messaggio..." class="flex-1 px-4 py-2.5 rounded-full bg-slate-100 focus:bg-white border border-transparent focus:border-sky-500 text-sm outline-none" />
+            <button type="submit" class="px-5 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold">Invia</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LISTING DETAIL MODAL ==================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-950/60 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto animate-fade-up relative">
+      <button type="button" onclick="closeModal('detailModal')" class="sticky top-4 float-right mr-4 z-10 w-9 h-9 rounded-full bg-white/95 hover:bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center shadow" aria-label="Chiudi">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div id="detailModalContent"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SAFE PURCHASE MODAL ==================== -->
+  <div id="purchaseModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-navy-950/65 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-fade-up">
+      <div class="bg-gradient-to-r from-navy-900 to-sky-700 px-6 py-4 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base">Acquista ora in sicurezza</h3>
+        <button type="button" onclick="closeModal('purchaseModal')" class="text-white/80 hover:text-white" aria-label="Chiudi">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="purchaseModalBody" class="p-6"></div>
+    </div>
+  </div>
+
+  <!-- ==================== OFFER MODAL ==================== -->
+  <div id="offerModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-navy-950/65 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-fade-up">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-navy-900">Fai un'offerta</h3>
+        <button type="button" onclick="closeModal('offerModal')" class="text-slate-400 hover:text-slate-600" aria-label="Chiudi">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="offerModalBody" class="p-6"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SELL NOW / EDIT LISTING MODAL ==================== -->
+  <div id="sellModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-950/60 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto animate-fade-up">
+      <div class="sticky top-0 bg-white/95 backdrop-blur-md px-6 py-4 border-b border-slate-100 flex items-center justify-between z-10">
+        <div>
+          <h2 id="sellModalTitle" class="text-lg font-bold text-navy-900">Pubblica un nuovo annuncio</h2>
+          <p class="text-xs text-slate-500">Salvataggio reale su Supabase con upload fino a 5 foto.</p>
+        </div>
+        <button type="button" onclick="closeModal('sellModal')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500" aria-label="Chiudi">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="sellForm" onsubmit="handlePublishListing(event)" class="p-6 space-y-4">
+        <input id="sellEditId" type="hidden" value="" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Titolo annuncio *</label>
+          <input id="sellTitle" required type="text" placeholder="es. Duotone Unit D/LAB 5.0 m²" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria *</label>
+            <select id="sellCategory" onchange="renderSellDynamicFields()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-sky-500 outline-none text-sm">
+              <option value="WINGFOIL">WINGFOIL</option>
+              <option value="PARAWING">PARAWING</option>
+              <option value="FOIL">FOIL</option>
+              <option value="TAVOLE">TAVOLE</option>
+              <option value="EFOIL">EFOIL</option>
+              <option value="ACCESSORI">ACCESSORI</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Prezzo (€) *</label>
+            <input id="sellPrice" required type="number" min="5" max="30000" placeholder="es. 650" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Paese *</label>
+            <input id="sellCountry" required type="text" value="Italia" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Città / Spot *</label>
+            <input id="sellCity" required type="text" placeholder="es. Roma, Formia, Tarifa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          </div>
+        </div>
+
+        <!-- Photo Upload Section (max 5 photos, real Supabase Storage upload) -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-slate-700">Foto annuncio</label>
+            <span id="sellPhotosCount" class="text-[11px] font-bold text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full">0/5 foto</span>
+          </div>
+
+          <div
+            id="photoDropZone"
+            onclick="document.getElementById('sellPhotosInput').click()"
+            class="border-2 border-dashed border-slate-300 hover:border-sky-500 bg-white rounded-xl p-4 text-center cursor-pointer transition-colors"
+          >
+            <input
+              id="sellPhotosInput"
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              class="hidden"
+              onchange="handlePhotoFiles(event.target.files)"
+            />
+            <div class="w-10 h-10 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center mx-auto mb-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+              </svg>
+            </div>
+            <p class="text-xs font-semibold text-slate-700">Clicca o trascina qui le tue foto</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Max 5 foto • Formati JPG, PNG, WEBP • Max 5 MB ciascuna</p>
+          </div>
+
+          <p id="sellPhotoStatus" class="hidden text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2"></p>
+          <p id="sellPhotoError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+          <div id="sellPhotosPreview" class="grid grid-cols-3 sm:grid-cols-5 gap-2 empty:hidden"></div>
+        </div>
+
+        <!-- Dynamic Technical Fields -->
+        <div id="sellDynamicFields" class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80"></div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Descrizione *</label>
+          <textarea id="sellDescription" required rows="3" placeholder="Descrivi stato dell'attrezzatura, uscite fatte e accessori inclusi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm resize-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeModal('sellModal')" class="px-5 py-2.5 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100">Annulla</button>
+          <button id="sellSubmitBtn" type="submit" class="px-6 py-2.5 rounded-full bg-gradient-to-r from-navy-900 to-sky-600 text-white text-sm font-bold shadow-md hover:opacity-95 transition-opacity">Pubblica annuncio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE CONFIRM MODAL ==================== -->
+  <div id="deleteConfirmModal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-navy-950/65 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-fade-up p-6 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+        </svg>
+      </div>
+      <h3 class="text-base font-bold text-navy-900">Eliminare l'annuncio?</h3>
+      <p class="text-xs text-slate-500 mt-1">Questa azione rimuoverà definitivamente l'annuncio dal marketplace.</p>
+      <div class="grid grid-cols-2 gap-2.5 mt-5">
+        <button type="button" onclick="closeModal('deleteConfirmModal')" class="py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+          Annulla
+        </button>
+        <button id="confirmDeleteBtn" type="button" onclick="executeDeleteListing()" class="py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors">
+          Elimina
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] hidden items-center gap-2 bg-navy-900 text-white px-5 py-3 rounded-full shadow-xl text-sm font-medium animate-fade-up max-w-[92vw] text-center">
+    <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+    <span id="toastText">Fatto</span>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // Configurazione e inizializzazione client Supabase JS v2
+    const SUPABASE_URL = 'https://jftpqgmgbqvqdtiejuwk.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmdHBxZ21nYnF2cWR0aWVqdXdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2Mzc0NTksImV4cCI6MjExNDIxMzQ1OX0.0pJcjqQtC36u-Ic6n8S0bWdymgFYnsXyk49cYMRHrrg';
+    const sb = (window.supabase && window.supabase.createClient)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const CATEGORIES = ['WINGFOIL', 'PARAWING', 'FOIL', 'TAVOLE', 'EFOIL', 'ACCESSORI'];
+    const STORAGE_BUCKET = 'listing-images';
+    const FAVORITES_TABLE = 'favorites';
+
+    const CATEGORY_META = {
+      WINGFOIL: {
+        grad: 'from-sky-500 via-sky-600 to-navy-900',
+        tabIcon: '<svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15C5 6 12 4 22 8C17 11 13 14 12 19C8 16 5 15 2 15Z"/><path d="M12 9V19"/></svg>',
+        svg: '<svg class="w-20 h-20 text-white/95 drop-shadow" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 38C14 16 32 10 56 20C44 26 36 34 32 46C24 40 16 38 8 38Z"/><path d="M32 22V46"/><path d="M18 32L32 34L46 25"/></svg>'
+      },
+      PARAWING: {
+        grad: 'from-teal-500 via-cyan-700 to-navy-900',
+        tabIcon: '<svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10C8 4 16 4 21 10C17 9 7 9 3 10Z"/><path d="M5 10L12 19"/><path d="M19 10L12 19"/><path d="M9 21H15"/></svg>',
+        svg: '<svg class="w-20 h-20 text-white/95 drop-shadow" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 24C22 10 42 10 54 24C44 22 20 22 10 24Z"/><path d="M14 24L32 46"/><path d="M50 24L32 46"/><path d="M26 23L32 46"/><path d="M38 23L32 46"/><path d="M25 50H39"/></svg>'
+      },
+      FOIL: {
+        grad: 'from-cyan-500 via-blue-700 to-navy-900',
+        tabIcon: '<svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3V15"/><path d="M3 16C8 14 16 14 21 16C17 19 7 19 3 16Z"/><path d="M9 21H15"/></svg>',
+        svg: '<svg class="w-20 h-20 text-white/95 drop-shadow" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10V36"/><path d="M8 38C20 34 44 34 56 38C46 44 18 44 8 38Z"/><path d="M26 48H38"/></svg>'
+      },
+      TAVOLE: {
+        grad: 'from-slate-500 via-sky-700 to-navy-900',
+        tabIcon: '<svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="5"/><path d="M12 6V18" stroke-dasharray="2 2"/></svg>',
+        svg: '<svg class="w-20 h-20 text-white/95 drop-shadow" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="8" width="24" height="48" rx="12"/><path d="M32 14V50" stroke-dasharray="3 3"/><path d="M26 38H38"/></svg>'
+      },
+      EFOIL: {
+        grad: 'from-emerald-600 via-teal-800 to-navy-950',
+        tabIcon: '<svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+        svg: '<svg class="w-20 h-20 text-white/95 drop-shadow" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 22L54 18"/><path d="M34 20V44"/><path d="M22 44H46"/><path d="M38 36L46 32"/><path d="M28 12L24 18H30L26 24" stroke="#6ee7b7"/></svg>'
+      },
+      ACCESSORI: {
+        grad: 'from-slate-500 via-slate-700 to-navy-900',
+        tabIcon: '<svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+        svg: '<svg class="w-20 h-20 text-white/95 drop-shadow" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="18"/><path d="M22 32H42"/><path d="M32 22V42"/></svg>'
+      }
+    };
+
+    const DEMO_LISTINGS = [
+      {
+        id: 'demo-1', isDemo: true, title: 'Duotone Unit D/LAB 5.0 m²', category: 'WINGFOIL',
+        brand: 'Duotone', model: 'Unit D/LAB', size: '5.0 m²', year: 2025,
+        price: 890, country: 'Italia', city: 'Maccarese',
+        description: 'Leading edge in Aluula leggerissimo e rigidissimo. Usata solo 5 uscite, sempre risciacquata in acqua dolce. Sacca originale e leash inclusi.',
+        photos: [], seller: { name: 'Lorenzo R.', initials: 'LR', rating: '5.0' }, createdAt: 100
+      },
+      {
+        id: 'demo-2', isDemo: true, title: 'F-One Strike V4 4.5 m²', category: 'WINGFOIL',
+        brand: 'F-One', model: 'Strike V4', size: '4.5 m²', year: 2024,
+        price: 620, country: 'Italia', city: 'Torbole (Lago di Garda)',
+        description: 'Ottimo tiro ai bassi e stabilità impeccabile in andatura. Zero riparazioni, tessuto ancora croccante.',
+        photos: [], seller: { name: 'Elena F.', initials: 'EF', rating: '4.9' }, createdAt: 98
+      },
+      {
+        id: 'demo-3', isDemo: true, title: 'Ozone Flux V2 6.0 m²', category: 'WINGFOIL',
+        brand: 'Ozone', model: 'Flux V2', size: '6.0 m²', year: 2025,
+        price: 720, country: 'Spagna', city: 'Tarifa',
+        description: 'Perfetta per vento leggero, tenuta sempre lavata con acqua dolce e asciugata all\'ombra.',
+        photos: [], seller: { name: 'Carlos R.', initials: 'CR', rating: '4.8' }, createdAt: 96
+      },
+      {
+        id: 'demo-4', isDemo: true, title: 'Ozone Pocket Rocket V2 3.6 m²', category: 'PARAWING',
+        brand: 'Ozone', model: 'Pocket Rocket V2', size: '3.6 m²', year: 2026,
+        price: 760, country: 'Italia', city: 'Roma',
+        description: 'Usato 4 uscite downwind, barra in carbonio e briglia in perfetto stato. Si ripone in un attimo.',
+        photos: [], seller: { name: 'Marco G.', initials: 'MG', rating: '4.9' }, createdAt: 94
+      },
+      {
+        id: 'demo-5', isDemo: true, title: 'Code Foils Front Wing 860R', category: 'FOIL', foilPart: 'Front',
+        brand: 'Code Foils', model: '860R', size: '860 cm²', year: 2025,
+        price: 520, country: 'Italia', city: 'Formia',
+        description: 'High aspect velocissima per downwind e wingfoil. Tip perfetti, custodia imbottita inclusa.',
+        photos: [], seller: { name: 'Matteo S.', initials: 'MS', rating: '5.0' }, createdAt: 88
+      },
+      {
+        id: 'demo-6', isDemo: true, title: 'KT Foiling Atlas Front Wing 960 cm²', category: 'FOIL', foilPart: 'Front',
+        brand: 'KT Foiling', model: 'Atlas', size: '960 cm²', year: 2025,
+        price: 480, country: 'Italia', city: 'Talamone',
+        description: 'Glide eccezionale e lift immediato, usata 10 volte. Completa di cover originale.',
+        photos: [], seller: { name: 'Federico L.', initials: 'FL', rating: '4.8' }, createdAt: 86
+      },
+      {
+        id: 'demo-7', isDemo: true, title: 'Armstrong Midlength FG 6\'0"', category: 'TAVOLE',
+        brand: 'Armstrong', model: 'Midlength FG', size: '6\'0"', year: 2025,
+        price: 1150, country: 'Italia', city: 'Roma',
+        description: 'Partenza fulminea con poco vento e scorrevolezza incredibile. Nessuna riparazione.',
+        photos: [], seller: { name: 'Gianni R.', initials: 'GR', rating: '4.9' }, createdAt: 78
+      },
+      {
+        id: 'demo-8', isDemo: true, title: 'Foil Drive Assist MAX — High Power', category: 'EFOIL',
+        brand: 'Foil Drive', model: 'Assist MAX', battery: 'High Power 500Wh', propeller: '2-Blade Folding', year: 2025,
+        size: 'High Power 500Wh • 2-Blade Folding', price: 3850, country: 'Italia', city: 'Roma',
+        description: 'Kit completo Foil Drive Assist MAX con batteria High Power (15 cicli), elica pieghevole, controller e caricatore.',
+        photos: [], seller: { name: 'Roberto F.', initials: 'RF', rating: '4.9' }, createdAt: 72
+      },
+      {
+        id: 'demo-9', isDemo: true, title: 'Trapezio Mystic Wing Harness taglia L', category: 'ACCESSORI',
+        brand: 'Mystic', model: 'Wing Harness', size: 'Taglia L', year: 2024,
+        price: 95, country: 'Italia', city: 'Sperlonga',
+        description: 'Leggero e comodo con gancio rapido. Perfetto per lunghe sessioni di wingfoil.',
+        photos: [], seller: { name: 'Fabio N.', initials: 'FN', rating: '4.8' }, createdAt: 68
+      }
+    ];
+
+    let listings = [...DEMO_LISTINGS];
+
+    let conversations = [
+      {
+        id: 'conv-1',
+        listingId: 'demo-4',
+        listingTitle: 'Ozone Pocket Rocket V2 3.6 m²',
+        otherUser: 'Marco G.',
+        initials: 'MG',
+        unread: true,
+        messages: [
+          { sender: 'other', text: 'Ciao! Il Parawing Ozone Pocket Rocket V2 è ancora disponibile. Posso spedire in 24h.', time: '14:20' }
+        ]
+      }
+    ];
+
+    const MAX_PHOTOS = 5;
+    const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024;
+    const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+    const state = {
+      user: null,
+      pendingAction: null,
+      category: null,
+      search: '',
+      sort: 'recent',
+      country: 'Tutti',
+      city: '',
+      favorites: new Set(),
+      favOnly: false,
+      activeConvId: null,
+      editingListingId: null,
+      pendingDeleteId: null,
+      sellPhotos: [],
+      isUploadingPhoto: false,
+      isTogglingFav: false,
+      tech: {
+        brand: '', model: '', size: '', year: '',
+        foilPart: 'Tutti', eFoilBrand: 'Tutti',
+        battery: '', propeller: ''
+      }
+    };
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', async () => {
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+      searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value.trim();
+        clearSearchBtn.classList.toggle('hidden', state.search.length === 0);
+        renderListings();
+      });
+
+      document.getElementById('filterCountry').addEventListener('change', (e) => {
+        state.country = e.target.value;
+        renderListings();
+      });
+
+      document.getElementById('filterCity').addEventListener('input', (e) => {
+        state.city = e.target.value.trim();
+        renderListings();
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        renderListings();
+      });
+
+      const dropZone = document.getElementById('photoDropZone');
+      if (dropZone) {
+        dropZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropZone.classList.add('border-sky-500', 'bg-sky-50/50');
+        });
+        dropZone.addEventListener('dragleave', () => {
+          dropZone.classList.remove('border-sky-500', 'bg-sky-50/50');
+        });
+        dropZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('border-sky-500', 'bg-sky-50/50');
+          if (e.dataTransfer && e.dataTransfer.files) {
+            handlePhotoFiles(e.dataTransfer.files);
+          }
+        });
+      }
+
+      if (sb) {
+        try {
+          const { data: { session } } = await sb.auth.getSession();
+          if (session && session.user) {
+            await applySupabaseUser(session.user);
+            await loadFavoritesFromSupabase(session.user.id);
+          }
+          sb.auth.onAuthStateChange(async (_event, session) => {
+            if (session && session.user) {
+              await applySupabaseUser(session.user);
+              await loadFavoritesFromSupabase(session.user.id);
+            } else if (state.user && !state.user.isDemo) {
+              state.user = null;
+              state.favorites.clear();
+              state.favOnly = false;
+              updateMetaChips();
+              updateHeaderAuthUI();
+              renderListings();
+            }
+          });
+        } catch (err) {
+          console.warn('Supabase session check:', err);
+        }
+        await loadListingsFromSupabase();
+      } else {
+        const badge = document.getElementById('supabaseStatusBadge');
+        if (badge) {
+          badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Modalità locale';
+        }
+      }
+
+      populateCountries();
+      renderCategoryTabs();
+      renderTechFilters();
+      renderListings();
+      renderSellDynamicFields();
+      updateHeaderAuthUI();
+    });
+
+    // ==================== SUPABASE DATA & FAVORITES SYNC ====================
+    async function applySupabaseUser(u) {
+      const meta = u.user_metadata || {};
+      const name = meta.full_name || u.email.split('@')[0];
+      const spot = meta.spot || 'Italia';
+      const initials = name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase() || 'FS';
+      state.user = {
+        id: u.id,
+        email: u.email,
+        name,
+        spot,
+        initials,
+        isDemo: false
+      };
+      updateHeaderAuthUI();
+    }
+
+    async function loadFavoritesFromSupabase(userId) {
+      if (!sb || !userId) return;
+      try {
+        const { data, error } = await sb
+          .from(FAVORITES_TABLE)
+          .select('listing_id')
+          .eq('user_id', userId);
+
+        if (error) {
+          console.warn('Errore caricamento preferiti Supabase:', error.message);
+          return;
+        }
+        state.favorites = new Set((data || []).map(row => String(row.listing_id)));
+        renderListings();
+        if (state.user) refreshProfileModal();
+      } catch (err) {
+        console.warn('Errore imprevisto caricamento preferiti:', err);
+      }
+    }
+
+    function mapRowToListing(row) {
+      const specs = row.specs || {};
+      let country = 'Italia';
+      let city = row.location || 'Italia';
+      if (row.location && row.location.includes(',')) {
+        const parts = row.location.split(',').map(p => p.trim());
+        city = parts[0] || city;
+        country = parts.slice(1).join(', ') || country;
+      }
+      const sellerName = row.seller_name || 'Rider FoilSwap';
+      const initials = sellerName.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase() || 'FS';
+      const imgs = Array.isArray(row.images) ? row.images.filter(Boolean) : [];
+      return {
+        id: String(row.id),
+        userId: row.user_id,
+        isDemo: false,
+        title: row.title || 'Annuncio',
+        category: (row.category || 'WINGFOIL').toUpperCase(),
+        brand: row.brand || specs.brand || '',
+        model: specs.model || '',
+        size: row.size || specs.size || '',
+        year: specs.year || 2025,
+        foilPart: specs.foilPart || null,
+        battery: specs.battery || null,
+        propeller: specs.propeller || null,
+        price: Number(row.price) || 0,
+        country: specs.country || country,
+        city: specs.city || city,
+        description: row.description || '',
+        photos: imgs,
+        seller: { name: sellerName, initials, rating: '5.0' },
+        createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now()
+      };
+    }
+
+    async function loadListingsFromSupabase() {
+      if (!sb) return;
+      try {
+        const { data, error } = await sb
+          .from('listings')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) {
+          console.warn('Supabase load error:', error.message);
+          return;
+        }
+        if (data && data.length > 0) {
+          const dbListings = data.map(mapRowToListing);
+          listings = [...dbListings, ...DEMO_LISTINGS];
+        } else {
+          listings = [...DEMO_LISTINGS];
+        }
+        populateCountries();
+        renderListings();
+        updateHeaderAuthUI();
+      } catch (err) {
+        console.warn('Errore caricamento annunci Supabase:', err);
+      }
+    }
+
+    // ==================== HELPERS ====================
+    function formatEuro(val) {
+      return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(val);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? '').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3200);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      const openIcon = btn.querySelector('.eye-open');
+      const closedIcon = btn.querySelector('.eye-closed');
+      if (openIcon && closedIcon) {
+        openIcon.classList.toggle('hidden', isHidden);
+        closedIcon.classList.toggle('hidden', !isHidden);
+      }
+    }
+
+    function clearSearch() {
+      state.search = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderListings();
+    }
+
+    function uniqueValues(items, key) {
+      return [...new Set(items.map(i => i[key]).filter(Boolean))].sort();
+    }
+
+    function populateCountries() {
+      const sel = document.getElementById('filterCountry');
+      const current = state.country;
+      const countries = uniqueValues(listings, 'country');
+      sel.innerHTML = `<option value="Tutti">Tutti i Paesi</option>` +
+        countries.map(c => `<option value="${escapeHtml(c)}" ${current === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+    }
+
+    // ==================== AUTH ====================
+    function requireAuth(fn) {
+      if (state.user) {
+        fn();
+      } else {
+        state.pendingAction = fn;
+        openModal('authModal');
+      }
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('authTabLogin').className = isLogin
+        ? 'py-2 rounded-lg text-sm font-bold bg-white text-navy-900 shadow-sm'
+        : 'py-2 rounded-lg text-sm font-semibold text-slate-500';
+      document.getElementById('authTabRegister').className = !isLogin
+        ? 'py-2 rounded-lg text-sm font-bold bg-white text-navy-900 shadow-sm'
+        : 'py-2 rounded-lg text-sm font-semibold text-slate-500';
+      document.getElementById('resetPasswordForm').classList.add('hidden');
+      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+    }
+
+    function openResetPasswordPanel() {
+      const loginEmailVal = document.getElementById('loginEmail').value.trim();
+      const resetInput = document.getElementById('resetPasswordEmail');
+      if (resetInput && loginEmailVal) {
+        resetInput.value = loginEmailVal;
+      }
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('registerForm').classList.add('hidden');
+      document.getElementById('resetPasswordForm').classList.remove('hidden');
+    }
+
+    function closeResetPasswordPanel() {
+      document.getElementById('resetPasswordForm').classList.add('hidden');
+      document.getElementById('registerForm').classList.add('hidden');
+      document.getElementById('loginForm').classList.remove('hidden');
+    }
+
+    async function handleResetPasswordSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('resetPasswordEmail').value.trim();
+      const btn = document.getElementById('resetPasswordSubmitBtn');
+
+      if (!sb) {
+        showToast('Recupero password non disponibile in modalità locale.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Invio in corso...';
+      try {
+        const { error } = await sb.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+        if (error) {
+          showToast('Errore recupero password: ' + error.message);
+          return;
+        }
+        showToast('Link di recupero inviato! Controlla la tua casella email.');
+        closeResetPasswordPanel();
+      } catch (_err) {
+        showToast('Errore imprevisto durante l\'invio del link.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Invia link di recupero';
+      }
+    }
+
+    function finalizeLogin(user) {
+      state.user = user;
+      const pending = state.pendingAction;
+      state.pendingAction = null;
+      closeModal('authModal');
+      updateHeaderAuthUI();
+      showToast(`Benvenuto, ${user.name}!`);
+      if (pending) pending();
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const btn = document.getElementById('loginSubmitBtn');
+
+      if (!sb) {
+        const name = email.split('@')[0];
+        finalizeLogin({ id: 'local-' + name, name, email, spot: 'Italia', initials: name.slice(0, 2).toUpperCase(), isDemo: true });
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Accesso in corso...';
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          showToast('Errore accesso: ' + error.message);
+          return;
+        }
+        await applySupabaseUser(data.user);
+        await loadFavoritesFromSupabase(data.user.id);
+        const pending = state.pendingAction;
+        state.pendingAction = null;
+        closeModal('authModal');
+        showToast(`Benvenuto, ${state.user.name}!`);
+        if (pending) pending();
+      } catch (err) {
+        showToast('Errore imprevisto durante l\'accesso.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Accedi';
+      }
+    }
+
+    async function handleRegisterSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const spot = document.getElementById('regSpot').value.trim();
+      const btn = document.getElementById('registerSubmitBtn');
+
+      if (!sb) {
+        const initials = name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+        finalizeLogin({ id: 'local-' + email, name, email, spot, initials, isDemo: true });
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Creazione account...';
+      try {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: name, spot } }
+        });
+        if (error) {
+          showToast('Errore registrazione: ' + error.message);
+          return;
+        }
+        if (data.session && data.user) {
+          await applySupabaseUser(data.user);
+          await loadFavoritesFromSupabase(data.user.id);
+          const pending = state.pendingAction;
+          state.pendingAction = null;
+          closeModal('authModal');
+          showToast(`Account creato! Benvenuto, ${state.user.name}!`);
+          if (pending) pending();
+        } else {
+          closeModal('authModal');
+          showToast('Registrazione completata! Controlla la tua email per confermare l\'account.');
+        }
+      } catch (err) {
+        showToast('Errore imprevisto durante la registrazione.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Crea account';
+      }
+    }
+
+    function loginDemo() {
+      finalizeLogin({ id: 'demo-user', name: 'Rider Demo', email: 'demo@foilswap.it', spot: 'Roma, Italia', initials: 'RD', isDemo: true });
+    }
+
+    async function logout() {
+      if (sb && state.user && !state.user.isDemo) {
+        try { await sb.auth.signOut(); } catch (_e) {}
+      }
+      state.user = null;
+      state.favorites.clear();
+      state.favOnly = false;
+      closeModal('profileModal');
+      updateHeaderAuthUI();
+      updateMetaChips();
+      renderListings();
+      showToast('Logout effettuato');
+    }
+
+    function updateHeaderAuthUI() {
+      const avatar = document.getElementById('profileNavAvatar');
+      const label = document.getElementById('profileNavLabel');
+      const badge = document.getElementById('unreadMsgBadge');
+      document.getElementById('statTotalListings').textContent = listings.length;
+
+      const unread = conversations.filter(c => c.unread).length;
+      badge.textContent = unread;
+      badge.classList.toggle('hidden', unread === 0);
+
+      if (state.user) {
+        avatar.className = 'w-7 h-7 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px] font-bold';
+        avatar.textContent = state.user.initials;
+        label.textContent = state.user.name.split(' ')[0];
+      } else {
+        avatar.className = 'w-7 h-7 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold';
+        avatar.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+        label.textContent = 'Accedi';
+      }
+    }
+
+    function getMyListings() {
+      if (!state.user) return [];
+      return listings.filter(l =>
+        (state.user.id && l.userId && l.userId === state.user.id) ||
+        l.isMine === true ||
+        (l.ownerEmail && l.ownerEmail === state.user.email)
+      );
+    }
+
+    function handleProfileButton() {
+      if (!state.user) {
+        openModal('authModal');
+        return;
+      }
+      refreshProfileModal();
+      switchProfileTab('summary');
+      openModal('profileModal');
+    }
+
+    function refreshProfileModal() {
+      if (!state.user) return;
+      const myCount = getMyListings().length;
+      document.getElementById('profileModalAvatar').textContent = state.user.initials;
+      document.getElementById('profileModalName').textContent = state.user.name;
+      document.getElementById('profileModalSpot').textContent = state.user.spot;
+      document.getElementById('profileFavCount').textContent = state.favorites.size;
+      const totalMsgs = conversations.reduce((acc, c) => acc + c.messages.length, 0);
+      document.getElementById('profileMsgCount').textContent = totalMsgs;
+      document.getElementById('profileMyListingsCount').textContent = myCount;
+      document.getElementById('profileMyListingsTabCount').textContent = myCount;
+      renderMyListingsPanel();
+    }
+
+    function switchProfileTab(tab) {
+      const isSummary = tab === 'summary';
+      document.getElementById('profileTabSummary').className = isSummary
+        ? 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-sm transition-all'
+        : 'py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-500 hover:text-navy-900 transition-all';
+      document.getElementById('profileTabMyListings').className = !isSummary
+        ? 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-sm transition-all'
+        : 'py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-500 hover:text-navy-900 transition-all';
+      document.getElementById('profileSummaryPanel').classList.toggle('hidden', !isSummary);
+      document.getElementById('profileMyListingsPanel').classList.toggle('hidden', isSummary);
+      if (!isSummary) renderMyListingsPanel();
+    }
+
+    function renderMyListingsPanel() {
+      const container = document.getElementById('myListingsContainer');
+      const mine = getMyListings();
+      if (mine.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 bg-slate-50 rounded-2xl border border-slate-200/80">
+            <p class="text-sm font-semibold text-slate-700">Non hai ancora pubblicato annunci</p>
+            <p class="text-xs text-slate-500 mt-1">Clicca su "+ Nuovo annuncio" per mettere in vendita la tua attrezzatura.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = mine.map(item => {
+        const meta = CATEGORY_META[item.category] || CATEGORY_META.ACCESSORI;
+        const thumb = (item.photos && item.photos.length > 0)
+          ? `<img src="${escapeAttr(item.photos[0])}" alt="${escapeHtml(item.title)}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200" />`
+          : `<div class="w-16 h-16 rounded-xl bg-gradient-to-br ${meta.grad} flex items-center justify-center shrink-0 p-2">${meta.svg.replace('w-20 h-20', 'w-9 h-9')}</div>`;
+
+        return `
+          <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
+            ${thumb}
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full">${escapeHtml(item.category)}</span>
+                <span class="text-xs font-extrabold text-navy-900 ml-auto">${formatEuro(item.price)}</span>
+              </div>
+              <h5 class="text-xs sm:text-sm font-bold text-navy-900 truncate mt-1">${escapeHtml(item.title)}</h5>
+              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(item.city)}, ${escapeHtml(item.country)} • ${(item.photos || []).length} foto</p>
+              <div class="flex items-center gap-2 mt-2">
+                <button type="button" onclick="openEditListing('${escapeAttr(item.id)}')" class="px-3 py-1 rounded-lg bg-white border border-slate-300 hover:border-sky-600 hover:text-sky-700 text-[11px] font-bold text-slate-700 transition-colors">
+                  Modifica
+                </button>
+                <button type="button" onclick="promptDeleteListing('${escapeAttr(item.id)}')" class="px-3 py-1 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[11px] font-bold text-rose-600 transition-colors">
+                  Elimina
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== CATEGORY TABS (NO "TUTTI" TAB, TOGGLE TO DESELECT) ====================
+    function renderCategoryTabs() {
+      const el = document.getElementById('categoryTabs');
+      el.innerHTML = CATEGORIES.map(cat => {
+        const active = state.category === cat;
+        const meta = CATEGORY_META[cat];
+        const tabCls = active
+          ? 'bg-gradient-to-b from-sky-400 to-blue-600 border-blue-700 text-white scale-105 h-[50px] z-10 shadow-lg border-b-4 text-sm sm:text-[15px]'
+          : 'bg-gradient-to-b from-blue-700 to-blue-900 border-blue-950 text-white h-12 opacity-90 hover:opacity-100 hover:from-blue-600 hover:to-blue-800 scale-100 shadow-md border-b-4 text-sm';
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${cat}')"
+            class="relative w-full px-3 rounded-xl font-extrabold uppercase tracking-wider transition-all flex items-center justify-center gap-2 active:translate-y-0.5 active:border-b-2 ${tabCls}"
+          >
+            ${meta.tabIcon}
+            <span>${cat}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      state.category = (state.category === cat) ? null : cat;
+      state.tech = {
+        brand: '', model: '', size: '', year: '',
+        foilPart: 'Tutti', eFoilBrand: 'Tutti',
+        battery: '', propeller: ''
+      };
+      renderCategoryTabs();
+      renderTechFilters();
+      renderListings();
+    }
+
+    function setTechFilter(key, val) {
+      state.tech[key] = val;
+      if (key === 'foilPart' || key === 'eFoilBrand') {
+        state.tech.brand = '';
+        state.tech.model = '';
+        state.tech.size = '';
+        state.tech.year = '';
+        state.tech.battery = '';
+        state.tech.propeller = '';
+        renderTechFilters();
+      }
+      renderListings();
+    }
+
+    // ==================== STICKY TECHNICAL FILTERS BAR ====================
+    function renderTechFilters() {
+      const wrapper = document.getElementById('stickyTechBar');
+      const container = document.getElementById('dynamicTechFilters');
+      const cat = state.category;
+      const t = state.tech;
+
+      if (!cat || cat === 'ACCESSORI') {
+        wrapper.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+      const selectCls = 'w-full text-xs sm:text-sm font-medium bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 outline-none focus:border-sky-600 cursor-pointer';
+      const inputCls = 'w-full text-xs sm:text-sm font-medium bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 outline-none focus:border-sky-600';
+      const lblCls = 'block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5';
+
+      if (cat === 'WINGFOIL' || cat === 'PARAWING' || cat === 'TAVOLE') {
+        const subset = listings.filter(l => l.category === cat);
+        const brands = uniqueValues(subset, 'brand');
+        const years = uniqueValues(subset, 'year');
+        const sizeLabel = cat === 'TAVOLE' ? 'Misura (Feet)' : 'Misura (m²)';
+        const sizePh = cat === 'TAVOLE' ? "es. 4'11, 6'0..." : 'es. 3.6, 5.0...';
+
+        container.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="${lblCls}">Marca</label>
+              <select onchange="setTechFilter('brand', this.value)" class="${selectCls}">
+                <option value="">Tutte</option>
+                ${brands.map(b => `<option value="${escapeHtml(b)}" ${t.brand === b ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="${lblCls}">Modello</label>
+              <input type="text" value="${escapeHtml(t.model)}" oninput="setTechFilter('model', this.value)" placeholder="es. Unit, Strike..." class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${lblCls}">${sizeLabel}</label>
+              <input type="text" value="${escapeHtml(t.size)}" oninput="setTechFilter('size', this.value)" placeholder="${sizePh}" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${lblCls}">Anno</label>
+              <select onchange="setTechFilter('year', this.value)" class="${selectCls}">
+                <option value="">Tutti</option>
+                ${years.map(y => `<option value="${y}" ${String(t.year) === String(y) ? 'selected' : ''}>${y}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (cat === 'FOIL') {
+        const parts = ['Front', 'Tail', 'Mast', 'Fusoliera'];
+        const pills = `
+          <div class="flex flex-wrap items-center gap-1.5 ${t.foilPart !== 'Tutti' ? 'mb-2' : ''}">
+            ${parts.map(p => `
+              <button type="button" onclick="setTechFilter('foilPart', '${p}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${t.foilPart === p ? 'bg-navy-900 text-white border-navy-900 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:border-sky-600 hover:text-sky-700'}">${p}</button>
+            `).join('')}
+          </div>
+        `;
+
+        if (t.foilPart === 'Tutti') {
+          container.innerHTML = pills;
+          return;
+        }
+
+        const subset = listings.filter(l => l.category === 'FOIL' && l.foilPart === t.foilPart);
+        const brands = uniqueValues(subset, 'brand');
+        const years = uniqueValues(subset, 'year');
+        const isWing = (t.foilPart === 'Front' || t.foilPart === 'Tail');
+        const sizeLabel = isWing ? 'Misura (cm²)' : 'Misura (cm)';
+        const sizePh = isWing ? 'es. 860, 135...' : 'es. 85, 70...';
+
+        container.innerHTML = `
+          ${pills}
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-200/80">
+            <div>
+              <label class="${lblCls}">Marca</label>
+              <select onchange="setTechFilter('brand', this.value)" class="${selectCls}">
+                <option value="">Tutte</option>
+                ${brands.map(b => `<option value="${escapeHtml(b)}" ${t.brand === b ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="${lblCls}">Modello</label>
+              <input type="text" value="${escapeHtml(t.model)}" oninput="setTechFilter('model', this.value)" placeholder="es. 860R, Atlas..." class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${lblCls}">${sizeLabel}</label>
+              <input type="text" value="${escapeHtml(t.size)}" oninput="setTechFilter('size', this.value)" placeholder="${sizePh}" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${lblCls}">Anno</label>
+              <select onchange="setTechFilter('year', this.value)" class="${selectCls}">
+                <option value="">Tutti</option>
+                ${years.map(y => `<option value="${y}" ${String(t.year) === String(y) ? 'selected' : ''}>${y}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (cat === 'EFOIL') {
+        const eBrands = ['Foil Drive', 'Duotone'];
+        const pills = `
+          <div class="flex flex-wrap items-center gap-1.5 ${t.eFoilBrand !== 'Tutti' ? 'mb-2' : ''}">
+            ${eBrands.map(b => `
+              <button type="button" onclick="setTechFilter('eFoilBrand', '${b}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${t.eFoilBrand === b ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:border-emerald-600 hover:text-emerald-700'}">${b}</button>
+            `).join('')}
+          </div>
+        `;
+
+        if (t.eFoilBrand === 'Tutti') {
+          container.innerHTML = pills;
+          return;
+        }
+
+        const subset = listings.filter(l => l.category === 'EFOIL' && l.brand === t.eFoilBrand);
+        const batteries = uniqueValues(subset, 'battery');
+        const propellers = uniqueValues(subset, 'propeller');
+        const years = uniqueValues(subset, 'year');
+
+        container.innerHTML = `
+          ${pills}
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-200/80">
+            <div>
+              <label class="${lblCls}">Modello</label>
+              <input type="text" value="${escapeHtml(t.model)}" oninput="setTechFilter('model', this.value)" placeholder="es. Assist MAX..." class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${lblCls}">Batteria</label>
+              <select onchange="setTechFilter('battery', this.value)" class="${selectCls}">
+                <option value="">Tutte</option>
+                ${batteries.map(b => `<option value="${escapeHtml(b)}" ${t.battery === b ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="${lblCls}">Elica</label>
+              <select onchange="setTechFilter('propeller', this.value)" class="${selectCls}">
+                <option value="">Tutte</option>
+                ${propellers.map(p => `<option value="${escapeHtml(p)}" ${t.propeller === p ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="${lblCls}">Anno</label>
+              <select onchange="setTechFilter('year', this.value)" class="${selectCls}">
+                <option value="">Tutti</option>
+                ${years.map(y => `<option value="${y}" ${String(t.year) === String(y) ? 'selected' : ''}>${y}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function resetAllFilters() {
+      state.search = '';
+      state.sort = 'recent';
+      state.country = 'Tutti';
+      state.city = '';
+      state.favOnly = false;
+      state.tech = {
+        brand: '', model: '', size: '', year: '',
+        foilPart: 'Tutti', eFoilBrand: 'Tutti',
+        battery: '', propeller: ''
+      };
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      document.getElementById('filterCountry').value = 'Tutti';
+      document.getElementById('filterCity').value = '';
+      document.getElementById('sortSelect').value = 'recent';
+      updateMetaChips();
+      renderCategoryTabs();
+      renderTechFilters();
+      renderListings();
+    }
+
+    function toggleFavOnly() {
+      state.favOnly = !state.favOnly;
+      updateMetaChips();
+      renderListings();
+    }
+
+    function updateMetaChips() {
+      const chip = document.getElementById('activeFavChip');
+      chip.classList.toggle('hidden', !state.favOnly);
+      chip.classList.toggle('inline-flex', state.favOnly);
+    }
+
+    // ==================== RENDER LISTINGS GRID + NATIVE SPONSORED CARD ====================
+    function renderListings() {
+      const t = state.tech;
+      let filtered = listings.filter(item => {
+        if (state.favOnly && !state.favorites.has(String(item.id))) return false;
+        if (state.category && item.category !== state.category) return false;
+        if (state.country !== 'Tutti' && item.country !== state.country) return false;
+        if (state.city && !(item.city || '').toLowerCase().includes(state.city.toLowerCase())) return false;
+
+        if (state.search) {
+          const q = state.search.toLowerCase();
+          const hay = `${item.title} ${item.brand} ${item.model} ${item.category} ${item.foilPart || ''} ${item.size} ${item.city} ${item.country}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+
+        if (state.category === 'WINGFOIL' || state.category === 'PARAWING' || state.category === 'TAVOLE') {
+          if (t.brand && item.brand !== t.brand) return false;
+          if (t.model && !(item.model || '').toLowerCase().includes(t.model.toLowerCase())) return false;
+          if (t.size && !(item.size || '').toLowerCase().includes(t.size.toLowerCase())) return false;
+          if (t.year && String(item.year) !== String(t.year)) return false;
+        } else if (state.category === 'FOIL') {
+          if (t.foilPart !== 'Tutti' && item.foilPart !== t.foilPart) return false;
+          if (t.brand && item.brand !== t.brand) return false;
+          if (t.model && !(item.model || '').toLowerCase().includes(t.model.toLowerCase())) return false;
+          if (t.size && !(item.size || '').toLowerCase().includes(t.size.toLowerCase())) return false;
+          if (t.year && String(item.year) !== String(t.year)) return false;
+        } else if (state.category === 'EFOIL') {
+          if (t.eFoilBrand !== 'Tutti' && item.brand !== t.eFoilBrand) return false;
+          if (t.model && !(item.model || '').toLowerCase().includes(t.model.toLowerCase())) return false;
+          if (t.battery && item.battery !== t.battery) return false;
+          if (t.propeller && item.propeller !== t.propeller) return false;
+          if (t.year && String(item.year) !== String(t.year)) return false;
+        }
+        return true;
+      });
+
+      if (state.sort === 'price_asc') filtered.sort((a, b) => a.price - b.price);
+      else if (state.sort === 'price_desc') filtered.sort((a, b) => b.price - a.price);
+      else filtered.sort((a, b) => b.createdAt - a.createdAt);
+
+      const grid = document.getElementById('listingsGrid');
+      const empty = document.getElementById('emptyState');
+      document.getElementById('resultsCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'annuncio trovato' : 'annunci trovati'}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        empty.classList.add('flex');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      empty.classList.remove('flex');
+
+      const sponsoredCardHtml = `
+        <article onclick="showToast('Card nativa Sponsorizzato cliccata!')" class="group bg-gradient-to-b from-amber-50/90 to-white rounded-2xl border-2 border-amber-200/90 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col">
+          <div class="relative h-44 bg-gradient-to-br from-amber-400 via-orange-500 to-navy-900 p-3 flex flex-col justify-between text-white">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full bg-white text-amber-700 text-[9px] font-extrabold uppercase tracking-wider shadow-sm">Sponsorizzato</span>
+              <span class="text-[10px] font-bold bg-black/25 px-2 py-0.5 rounded-full">ADV</span>
+            </div>
+            <div class="text-center my-auto">
+              <p class="text-sm font-extrabold leading-tight">Foil Insurance Pro</p>
+              <p class="text-[11px] text-amber-100 mt-1">Assicura la tua attrezzatura da furto e danni accidentali</p>
+            </div>
+            <span class="text-[10px] font-bold text-center bg-white/20 rounded-lg py-1 backdrop-blur-sm">Scopri i piani da €4/mese</span>
+          </div>
+          <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-bold text-amber-700 uppercase tracking-wide">Partner Ufficiale</p>
+              <h3 class="text-[13px] font-bold text-navy-900 leading-snug mt-0.5">Copertura Kasko Wingfoil &amp; eFoil</h3>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-amber-100">
+              <span class="text-xs font-extrabold text-amber-700">Preventivo rapido →</span>
+            </div>
+          </div>
+        </article>
+      `;
+
+      const htmlParts = [];
+      filtered.forEach((item, index) => {
+        const meta = CATEGORY_META[item.category] || CATEGORY_META.ACCESSORI;
+        const isFav = state.favorites.has(String(item.id));
+        const catLabel = item.foilPart ? `${item.category} • ${item.foilPart}` : item.category;
+        const hasPhoto = item.photos && item.photos.length > 0;
+        const cardVisual = hasPhoto
+          ? `<img src="${escapeAttr(item.photos[0])}" alt="${escapeHtml(item.title)}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" /><div class="absolute inset-0 bg-gradient-to-t from-navy-950/60 via-transparent to-navy-950/30 pointer-events-none"></div>`
+          : `<div class="flex items-center justify-center group-hover:scale-105 transition-transform duration-300">${meta.svg.replace('w-20 h-20', 'w-16 h-16')}</div>`;
+
+        htmlParts.push(`
+          <article onclick="openDetailModal('${escapeAttr(item.id)}')" class="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col">
+            <div class="relative h-44 ${hasPhoto ? 'bg-slate-900' : `bg-gradient-to-br ${meta.grad}`} p-2.5 flex flex-col justify-between overflow-hidden">
+              ${hasPhoto ? cardVisual : ''}
+              <div class="relative z-10 flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-white/95 text-navy-900 text-[9px] font-extrabold uppercase tracking-wider shadow-sm">${escapeHtml(catLabel)}</span>
+                <button
+                  type="button"
+                  onclick="toggleFavorite(event, '${escapeAttr(item.id)}')"
+                  class="w-7 h-7 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow transition-transform active:scale-90"
+                  aria-label="Salva nei preferiti"
+                >
+                  <svg class="w-3.5 h-3.5 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-slate-600'}" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                  </svg>
+                </button>
+              </div>
+              ${hasPhoto ? '' : cardVisual}
+              <div class="relative z-10 flex items-center justify-between text-white text-[10px] font-bold">
+                <span class="px-1.5 py-0.5 rounded-md bg-navy-950/60 backdrop-blur-sm truncate max-w-[75%]">${escapeHtml(item.size)}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-navy-950/60 backdrop-blur-sm opacity-95">${escapeHtml(item.year)}</span>
+              </div>
+            </div>
+
+            <div class="p-3 flex-1 flex flex-col justify-between gap-2.5">
+              <div>
+                <p class="text-[10px] font-bold text-sky-700 uppercase tracking-wide">${escapeHtml(item.brand)}</p>
+                <h3 class="text-[13px] font-bold text-navy-900 leading-snug line-clamp-1 mt-0.5">${escapeHtml(item.title)}</h3>
+                <p class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+                  <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <span class="truncate">${escapeHtml(item.city)}, ${escapeHtml(item.country)}</span>
+                </p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <span class="text-base font-extrabold text-navy-900">${formatEuro(item.price)}</span>
+                <div class="flex items-center gap-1">
+                  <span class="w-5 h-5 rounded-full bg-navy-900 text-white text-[9px] font-bold flex items-center justify-center">${escapeHtml(item.seller.initials)}</span>
+                  <span class="text-[10px] font-semibold text-slate-500">★ ${escapeHtml(item.seller.rating)}</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        `);
+
+        if (index === 3 && filtered.length >= 4) {
+          htmlParts.push(sponsoredCardHtml);
+        }
+      });
+
+      grid.innerHTML = htmlParts.join('');
+    }
+
+    async function toggleFavorite(event, id) {
+      event.stopPropagation();
+      const key = String(id);
+      requireAuth(async () => {
+        if (state.isTogglingFav) return;
+        const wasFav = state.favorites.has(key);
+
+        if (wasFav) state.favorites.delete(key);
+        else state.favorites.add(key);
+        renderListings();
+
+        if (sb && state.user && !state.user.isDemo) {
+          state.isTogglingFav = true;
+          try {
+            if (wasFav) {
+              const { error } = await sb
+                .from(FAVORITES_TABLE)
+                .delete()
+                .eq('user_id', state.user.id)
+                .eq('listing_id', key);
+              if (error) throw error;
+              showToast('Rimosso dai preferiti');
+            } else {
+              const { error } = await sb
+                .from(FAVORITES_TABLE)
+                .insert({ user_id: state.user.id, listing_id: key });
+              if (error) throw error;
+              showToast('Salvato nei preferiti');
+            }
+            refreshProfileModal();
+          } catch (err) {
+            if (wasFav) state.favorites.add(key);
+            else state.favorites.delete(key);
+            renderListings();
+            showToast('Errore preferiti: ' + (err.message || 'riprova'));
+          } finally {
+            state.isTogglingFav = false;
+          }
+        } else {
+          showToast(wasFav ? 'Rimosso dai preferiti' : 'Salvato nei preferiti');
+          refreshProfileModal();
+        }
+      });
+    }
+
+    // ==================== DETAIL, PURCHASE & OFFER MODALS ====================
+    function openDetailModal(id) {
+      const item = listings.find(l => String(l.id) === String(id));
+      if (!item) return;
+      const meta = CATEGORY_META[item.category] || CATEGORY_META.ACCESSORI;
+      const isFav = state.favorites.has(String(item.id));
+      const hasPhotos = item.photos && item.photos.length > 0;
+
+      let specRows = `
+        <div><span class="text-slate-400 block">Marca</span><span class="font-bold text-slate-800">${escapeHtml(item.brand)}</span></div>
+        <div><span class="text-slate-400 block">Modello</span><span class="font-bold text-slate-800">${escapeHtml(item.model)}</span></div>
+        <div><span class="text-slate-400 block">Misura</span><span class="font-bold text-slate-800">${escapeHtml(item.size)}</span></div>
+        <div><span class="text-slate-400 block">Anno</span><span class="font-bold text-slate-800">${escapeHtml(item.year)}</span></div>
+      `;
+      if (item.foilPart) {
+        specRows += `<div class="col-span-2"><span class="text-slate-400 block">Foil</span><span class="font-bold text-sky-700">${escapeHtml(item.foilPart)}</span></div>`;
+      }
+      if (item.category === 'EFOIL') {
+        specRows += `
+          <div><span class="text-slate-400 block">Batteria</span><span class="font-bold text-slate-800">${escapeHtml(item.battery)}</span></div>
+          <div><span class="text-slate-400 block">Elica</span><span class="font-bold text-slate-800">${escapeHtml(item.propeller)}</span></div>
+        `;
+      }
+
+      const galleryHtml = hasPhotos
+        ? `
+          <div class="relative flex flex-col justify-between min-h-[300px] sm:min-h-[420px] max-h-[520px] bg-slate-900 md:rounded-l-3xl overflow-hidden">
+            <div class="flex-1 flex items-center justify-center bg-slate-900/95 p-2 min-h-[260px] max-h-[430px]">
+              <img id="detailMainPhoto" src="${escapeAttr(item.photos[0])}" alt="${escapeHtml(item.title)}" class="w-full h-full max-h-[410px] object-contain rounded-lg" />
+            </div>
+            <div class="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
+              <span class="pointer-events-auto px-3 py-1 rounded-full bg-white/95 text-navy-900 text-xs font-bold shadow">${escapeHtml(item.brand)} • ${escapeHtml(item.year)}</span>
+              <button type="button" onclick="toggleFavorite(event, '${escapeAttr(item.id)}').then(() => openDetailModal('${escapeAttr(item.id)}'));" class="pointer-events-auto w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow">
+                <svg class="w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-slate-600'}" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                </svg>
+              </button>
+            </div>
+            ${item.photos.length > 1 ? `
+              <div class="flex items-center gap-2 p-3 bg-navy-950/90 border-t border-white/10 overflow-x-auto no-scrollbar">
+                ${item.photos.map((src, idx) => `
+                  <button type="button" onclick="selectDetailPhoto('${escapeAttr(src)}')" class="shrink-0 w-14 h-14 rounded-lg overflow-hidden bg-slate-800 border-2 border-white/25 hover:border-sky-400 focus:border-sky-400 transition-all p-0.5">
+                    <img src="${escapeAttr(src)}" alt="Miniatura ${idx + 1}" class="w-full h-full object-contain" />
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `
+        : `
+          <div class="bg-gradient-to-br ${meta.grad} p-8 flex flex-col justify-between min-h-[260px] md:min-h-[440px] md:rounded-l-3xl">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full bg-white/95 text-navy-900 text-xs font-bold">${escapeHtml(item.brand)} • ${escapeHtml(item.year)}</span>
+              <button type="button" onclick="toggleFavorite(event, '${escapeAttr(item.id)}').then(() => openDetailModal('${escapeAttr(item.id)}'));" class="w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow">
+                <svg class="w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-slate-600'}" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="flex items-center justify-center scale-125 my-8">${meta.svg}</div>
+            <div class="flex items-center justify-between text-white text-sm font-bold">
+              <span class="px-3 py-1 rounded-xl bg-white/20 backdrop-blur-sm">${escapeHtml(item.size)}</span>
+              <span class="opacity-90">${escapeHtml(item.category)}</span>
+            </div>
+          </div>
+        `;
+
+      document.getElementById('detailModalContent').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2">
+          ${galleryHtml}
+          <div class="p-6 sm:p-7 flex flex-col justify-between gap-5">
+            <div>
+              <p class="text-xs font-semibold text-slate-500 mb-1">${escapeHtml(item.city)}, ${escapeHtml(item.country)} • Venditore: <strong>${escapeHtml(item.seller.name)}</strong></p>
+              <h2 class="text-2xl font-extrabold text-navy-900 leading-tight">${escapeHtml(item.title)}</h2>
+              <div class="mt-2.5 flex items-baseline gap-3 flex-wrap">
+                <span class="text-3xl font-extrabold text-navy-900">${formatEuro(item.price)}</span>
+                <span class="text-xs font-semibold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg">Pagamento sicuro</span>
+              </div>
+              <div class="mt-4 grid grid-cols-2 gap-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-100 text-xs">
+                ${specRows}
+              </div>
+              <div class="mt-4">
+                <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Descrizione</h4>
+                <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(item.description)}</p>
+              </div>
+            </div>
+            <div class="flex flex-col gap-2.5 pt-2">
+              <button type="button" onclick="requireAuth(() => openPurchaseModal('${escapeAttr(item.id)}'))" class="w-full py-3 rounded-full bg-gradient-to-r from-navy-900 to-sky-600 text-white font-bold text-sm shadow-md hover:opacity-95 transition-opacity">
+                Acquista ora
+              </button>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="requireAuth(() => openOfferModal('${escapeAttr(item.id)}'))" class="py-2.5 rounded-full border-2 border-navy-900 text-navy-900 hover:bg-navy-900 hover:text-white font-semibold text-sm transition-colors">
+                  Fai un'offerta
+                </button>
+                <button type="button" onclick="requireAuth(() => contactSeller('${escapeAttr(item.id)}'))" class="py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition-colors">
+                  Contatta
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      openModal('detailModal');
+    }
+
+    function selectDetailPhoto(src) {
+      const mainImg = document.getElementById('detailMainPhoto');
+      if (mainImg) mainImg.src = src;
+    }
+
+    function openPurchaseModal(id) {
+      const item = listings.find(l => String(l.id) === String(id));
+      if (!item) return;
+      const shipping = 15;
+      const protection = Math.max(2, Math.round(item.price * 0.03));
+      const total = item.price + shipping + protection;
+
+      document.getElementById('purchaseModalBody').innerHTML = `
+        <p class="font-bold text-navy-900 mb-3">${escapeHtml(item.title)}</p>
+        <div class="space-y-2 text-sm pb-4 border-b border-slate-100">
+          <div class="flex justify-between text-slate-600"><span>Prezzo oggetto</span><span class="font-semibold">${formatEuro(item.price)}</span></div>
+          <div class="flex justify-between text-slate-600"><span>Spedizione tracciata</span><span class="font-semibold">${formatEuro(shipping)}</span></div>
+          <div class="flex justify-between text-slate-600"><span>Protezione acquisti</span><span class="font-semibold">${formatEuro(protection)}</span></div>
+          <div class="pt-2 border-t flex justify-between font-extrabold text-base text-navy-900"><span>Totale</span><span>${formatEuro(total)}</span></div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-3">Pagamento sicuro fino alla conferma di consegna.</p>
+        <button type="button" onclick="closeModal('purchaseModal'); closeModal('detailModal'); showToast('Acquisto avviato con successo!');" class="mt-4 w-full py-3 rounded-full bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm transition-colors">
+          Conferma e paga
+        </button>
+      `;
+      openModal('purchaseModal');
+    }
+
+    function openOfferModal(id) {
+      const item = listings.find(l => String(l.id) === String(id));
+      if (!item) return;
+      const suggested = Math.round(item.price * 0.9);
+      document.getElementById('offerModalBody').innerHTML = `
+        <p class="text-xs text-slate-500 mb-3">Prezzo richiesto: <strong>${formatEuro(item.price)}</strong></p>
+        <form onsubmit="submitOffer(event, '${escapeAttr(item.id)}')">
+          <input id="offerValueInput" type="number" required min="1" value="${suggested}" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-lg font-bold mb-4 outline-none focus:border-sky-500" />
+          <button type="submit" class="w-full py-2.5 rounded-full bg-navy-900 hover:bg-sky-600 text-white font-bold text-sm transition-colors">Invia offerta</button>
+        </form>
+      `;
+      openModal('offerModal');
+    }
+
+    function submitOffer(e, id) {
+      e.preventDefault();
+      const val = document.getElementById('offerValueInput').value;
+      const item = listings.find(l => String(l.id) === String(id));
+      if (item) {
+        let conv = conversations.find(c => String(c.listingId) === String(id));
+        if (!conv) {
+          conv = { id: 'conv-' + Date.now(), listingId: id, listingTitle: item.title, otherUser: item.seller.name, initials: item.seller.initials, unread: false, messages: [] };
+          conversations.unshift(conv);
+        }
+        conv.messages.push({ sender: 'me', text: `Ciao! Ti propongo un'offerta di ${formatEuro(val)} con pagamento sicuro.`, time: 'Adesso' });
+      }
+      closeModal('offerModal');
+      showToast(`Offerta di ${formatEuro(val)} inviata al venditore!`);
+    }
+
+    // ==================== MESSAGES INBOX ====================
+    function openInboxModal() {
+      requireAuth(() => {
+        renderInboxList();
+        if (!state.activeConvId && conversations.length > 0) {
+          state.activeConvId = conversations[0].id;
+        }
+        if (state.activeConvId) openConversation(state.activeConvId);
+        openModal('inboxModal');
+      });
+    }
+
+    function contactSeller(listingId) {
+      const item = listings.find(l => String(l.id) === String(listingId));
+      if (!item) return;
+      let conv = conversations.find(c => String(c.listingId) === String(listingId));
+      if (!conv) {
+        conv = {
+          id: 'conv-' + Date.now(),
+          listingId,
+          listingTitle: item.title,
+          otherUser: item.seller.name,
+          initials: item.seller.initials,
+          unread: false,
+          messages: [
+            { sender: 'other', text: `Ciao! Sono ${item.seller.name}, scrivimi pure per info su ${item.title}.`, time: 'Adesso' }
+          ]
+        };
+        conversations.unshift(conv);
+      }
+      state.activeConvId = conv.id;
+      closeModal('detailModal');
+      openInboxModal();
+    }
+
+    function renderInboxList() {
+      const el = document.getElementById('inboxList');
+      if (conversations.length === 0) {
+        el.innerHTML = `<p class="p-4 text-xs text-slate-400">Nessuna conversazione.</p>`;
+        return;
+      }
+      el.innerHTML = conversations.map(c => {
+        const last = c.messages[c.messages.length - 1];
+        const active = c.id === state.activeConvId;
+        return `
+          <button type="button" onclick="openConversation('${escapeAttr(c.id)}')" class="w-full text-left p-3.5 flex items-start gap-3 hover:bg-white transition-colors ${active ? 'bg-white border-l-4 border-sky-600' : ''}">
+            <div class="w-9 h-9 rounded-full bg-navy-900 text-white text-xs font-bold flex items-center justify-center shrink-0">${escapeHtml(c.initials)}</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-navy-900 truncate">${escapeHtml(c.otherUser)}</span>
+                <span class="text-[10px] text-slate-400">${last ? escapeHtml(last.time) : ''}</span>
+              </div>
+              <p class="text-[11px] font-semibold text-sky-700 truncate">${escapeHtml(c.listingTitle)}</p>
+              <p class="text-xs text-slate-500 truncate mt-0.5">${last ? escapeHtml(last.text) : ''}</p>
+            </div>
+            ${c.unread ? '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0 mt-1"></span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openConversation(id) {
+      state.activeConvId = id;
+      const conv = conversations.find(c => c.id === id);
+      if (!conv) return;
+      conv.unread = false;
+      updateHeaderAuthUI();
+      renderInboxList();
+
+      document.getElementById('inboxChatHeader').innerHTML = `
+        <span class="font-bold text-navy-900">${escapeHtml(conv.otherUser)}</span>
+        <span class="text-slate-400 mx-1.5">•</span>
+        <span class="text-sky-700 font-semibold">${escapeHtml(conv.listingTitle)}</span>
+      `;
+
+      const body = document.getElementById('inboxChatBody');
+      body.innerHTML = conv.messages.map(m => {
+        const isMe = m.sender === 'me';
+        return `
+          <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-sm shadow-sm ${isMe ? 'bg-sky-600 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm'}">
+              <p>${escapeHtml(m.text)}</p>
+              <span class="block text-[10px] mt-1 ${isMe ? 'text-sky-100 text-right' : 'text-slate-400'}">${escapeHtml(m.time)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      body.scrollTop = body.scrollHeight;
+      document.getElementById('inboxReplyForm').classList.remove('hidden');
+    }
+
+    function handleInboxReply(e) {
+      e.preventDefault();
+      const input = document.getElementById('inboxReplyInput');
+      const text = input.value.trim();
+      if (!text || !state.activeConvId) return;
+      const conv = conversations.find(c => c.id === state.activeConvId);
+      if (!conv) return;
+      conv.messages.push({ sender: 'me', text, time: 'Adesso' });
+      input.value = '';
+      openConversation(conv.id);
+
+      setTimeout(() => {
+        conv.messages.push({ sender: 'other', text: 'Perfetto, grazie! Ti rispondo subito con tutti i dettagli.', time: 'Adesso' });
+        if (state.activeConvId === conv.id) openConversation(conv.id);
+        else renderInboxList();
+      }, 800);
+    }
+
+    // ==================== SELL NOW / EDIT LISTING + SUPABASE STORAGE UPLOAD ====================
+    function openSellModal() {
+      state.editingListingId = null;
+      state.sellPhotos = [];
+      document.getElementById('sellEditId').value = '';
+      document.getElementById('sellModalTitle').textContent = 'Pubblica un nuovo annuncio';
+      document.getElementById('sellSubmitBtn').textContent = 'Pubblica annuncio';
+      document.getElementById('sellForm').reset();
+      document.getElementById('sellCountry').value = 'Italia';
+      clearPhotoError();
+      setPhotoStatus('');
+      renderSellPhotosPreview();
+      renderSellDynamicFields();
+      openModal('sellModal');
+    }
+
+    function openEditListing(id) {
+      const item = listings.find(l => String(l.id) === String(id));
+      if (!item) return;
+
+      closeModal('profileModal');
+      state.editingListingId = item.id;
+      state.sellPhotos = Array.isArray(item.photos) ? [...item.photos] : [];
+      document.getElementById('sellEditId').value = String(item.id);
+      document.getElementById('sellModalTitle').textContent = 'Modifica annuncio';
+      document.getElementById('sellSubmitBtn').textContent = 'Salva modifiche';
+
+      document.getElementById('sellTitle').value = item.title || '';
+      document.getElementById('sellCategory').value = item.category || 'WINGFOIL';
+      document.getElementById('sellPrice').value = item.price || '';
+      document.getElementById('sellCountry').value = item.country || '';
+      document.getElementById('sellCity').value = item.city || '';
+      document.getElementById('sellDescription').value = item.description || '';
+
+      renderSellDynamicFields();
+
+      if (item.category === 'FOIL' && document.getElementById('sellFoilPart')) {
+        document.getElementById('sellFoilPart').value = item.foilPart || 'Front';
+        updateSellFoilUnit();
+      }
+      if (document.getElementById('sellBrand')) document.getElementById('sellBrand').value = item.brand || '';
+      if (document.getElementById('sellModel')) document.getElementById('sellModel').value = item.model || '';
+      if (document.getElementById('sellSize')) document.getElementById('sellSize').value = item.size || '';
+      if (document.getElementById('sellBattery')) document.getElementById('sellBattery').value = item.battery || '';
+      if (document.getElementById('sellPropeller')) document.getElementById('sellPropeller').value = item.propeller || '';
+      if (document.getElementById('sellYear')) document.getElementById('sellYear').value = item.year || 2025;
+
+      clearPhotoError();
+      setPhotoStatus('');
+      renderSellPhotosPreview();
+      openModal('sellModal');
+    }
+
+    function showPhotoError(msg) {
+      const err = document.getElementById('sellPhotoError');
+      err.textContent = msg;
+      err.classList.remove('hidden');
+      showToast(msg);
+    }
+
+    function clearPhotoError() {
+      const err = document.getElementById('sellPhotoError');
+      if (err) {
+        err.textContent = '';
+        err.classList.add('hidden');
+      }
+    }
+
+    function setPhotoStatus(msg) {
+      const st = document.getElementById('sellPhotoStatus');
+      if (!st) return;
+      if (!msg) {
+        st.textContent = '';
+        st.classList.add('hidden');
+      } else {
+        st.textContent = msg;
+        st.classList.remove('hidden');
+      }
+    }
+
+    async function handlePhotoFiles(fileList) {
+      clearPhotoError();
+      const input = document.getElementById('sellPhotosInput');
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      const remaining = MAX_PHOTOS - state.sellPhotos.length;
+      if (remaining <= 0) {
+        showPhotoError(`Hai già raggiunto il limite massimo di ${MAX_PHOTOS} foto.`);
+        if (input) input.value = '';
+        return;
+      }
+
+      const toProcess = files.slice(0, remaining);
+      if (files.length > remaining) {
+        showPhotoError(`Puoi caricare massimo ${MAX_PHOTOS} foto. Verranno caricate solo le prime ${remaining}.`);
+      }
+
+      state.isUploadingPhoto = true;
+      let uploadedCount = 0;
+
+      for (const file of toProcess) {
+        if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+          showPhotoError(`Formato non supportato per "${file.name}". Usa JPG, PNG o WEBP.`);
+          continue;
+        }
+        if (file.size > MAX_PHOTO_SIZE_BYTES) {
+          showPhotoError(`"${file.name}" supera il limite di 5 MB.`);
+          continue;
+        }
+
+        if (sb && state.user && !state.user.isDemo) {
+          setPhotoStatus(`Caricamento "${file.name}" su Supabase Storage...`);
+          const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+          const filePath = `${state.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+          const { error: uploadError } = await sb.storage
+            .from(STORAGE_BUCKET)
+            .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+          if (uploadError) {
+            showPhotoError(`Errore upload storage (${file.name}): ${uploadError.message}`);
+            continue;
+          }
+
+          const { data: publicData } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+          if (publicData && publicData.publicUrl) {
+            state.sellPhotos.push(publicData.publicUrl);
+            uploadedCount++;
+            renderSellPhotosPreview();
+          }
+        } else {
+          await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              if (state.sellPhotos.length < MAX_PHOTOS) {
+                state.sellPhotos.push(ev.target.result);
+                uploadedCount++;
+                renderSellPhotosPreview();
+              }
+              resolve();
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+      }
+
+      state.isUploadingPhoto = false;
+      setPhotoStatus(uploadedCount > 0 ? `${uploadedCount} foto caricate con successo!` : '');
+      if (input) input.value = '';
+    }
+
+    function removeSellPhoto(index) {
+      state.sellPhotos.splice(index, 1);
+      clearPhotoError();
+      renderSellPhotosPreview();
+    }
+
+    function renderSellPhotosPreview() {
+      const countEl = document.getElementById('sellPhotosCount');
+      const previewEl = document.getElementById('sellPhotosPreview');
+      if (!countEl || !previewEl) return;
+
+      countEl.textContent = `${state.sellPhotos.length}/${MAX_PHOTOS} foto`;
+      previewEl.innerHTML = state.sellPhotos.map((src, idx) => `
+        <div class="relative group aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100 p-1">
+          <img src="${escapeAttr(src)}" alt="Anteprima ${idx + 1}" class="w-full h-full object-cover rounded-lg" />
+          ${idx === 0 ? '<span class="absolute bottom-1 left-1 text-[9px] font-bold bg-navy-900/80 text-white px-1.5 py-0.5 rounded">Copertina</span>' : ''}
+          <button
+            type="button"
+            onclick="removeSellPhoto(${idx})"
+            class="absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow text-xs font-bold"
+            aria-label="Rimuovi foto"
+          >×</button>
+        </div>
+      `).join('');
+    }
+
+    function promptDeleteListing(id) {
+      state.pendingDeleteId = id;
+      openModal('deleteConfirmModal');
+    }
+
+    async function executeDeleteListing() {
+      const id = state.pendingDeleteId;
+      if (!id) return;
+
+      if (sb && state.user && !state.user.isDemo) {
+        const { error } = await sb.from('listings').delete().eq('id', id);
+        if (error) {
+          showToast('Errore eliminazione Supabase: ' + error.message);
+          return;
+        }
+      }
+
+      listings = listings.filter(l => String(l.id) !== String(id));
+      state.favorites.delete(String(id));
+      state.pendingDeleteId = null;
+      closeModal('deleteConfirmModal');
+      populateCountries();
+      renderListings();
+      updateHeaderAuthUI();
+      refreshProfileModal();
+      showToast('Annuncio eliminato definitivamente.');
+    }
+
+    function renderSellDynamicFields() {
+      const cat = document.getElementById('sellCategory').value;
+      const box = document.getElementById('sellDynamicFields');
+      const cls = 'w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-sky-500 outline-none text-sm';
+
+      if (cat === 'FOIL') {
+        box.innerHTML = `
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo Foil *</label>
+              <select id="sellFoilPart" onchange="updateSellFoilUnit()" class="${cls}">
+                <option value="Front">Front</option>
+                <option value="Tail">Tail</option>
+                <option value="Mast">Mast</option>
+                <option value="Fusoliera">Fusoliera</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Marca *</label>
+              <input id="sellBrand" required type="text" placeholder="es. Code Foils" class="${cls}" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Modello *</label>
+              <input id="sellModel" required type="text" placeholder="es. 860R" class="${cls}" />
+            </div>
+            <div>
+              <label id="sellFoilUnitLbl" class="block text-xs font-semibold text-slate-700 mb-1">Misura (cm²) *</label>
+              <input id="sellSize" required type="text" placeholder="es. 860" class="${cls}" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Anno *</label>
+              <input id="sellYear" required type="number" value="2025" class="${cls}" />
+            </div>
+          </div>
+        `;
+      } else if (cat === 'EFOIL') {
+        box.innerHTML = `
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Brand *</label>
+              <select id="sellBrand" class="${cls}">
+                <option value="Foil Drive">Foil Drive</option>
+                <option value="Duotone">Duotone</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Modello *</label>
+              <input id="sellModel" required type="text" placeholder="es. Assist MAX" class="${cls}" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Batteria *</label>
+              <input id="sellBattery" required type="text" placeholder="es. High Power 500Wh" class="${cls}" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Elica *</label>
+              <input id="sellPropeller" required type="text" placeholder="es. 2-Blade Folding" class="${cls}" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Anno *</label>
+              <input id="sellYear" required type="number" value="2025" class="${cls}" />
+            </div>
+          </div>
+        `;
+      } else {
+        const lbl = cat === 'TAVOLE' ? 'Misura (Feet) *' : (cat === 'WINGFOIL' || cat === 'PARAWING' ? 'Misura (m²) *' : 'Taglia / Misura *');
+        box.innerHTML = `
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Marca *</label>
+              <input id="sellBrand" required type="text" placeholder="es. Duotone, Ozone, KT" class="${cls}" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Modello *</label>
+              <input id="sellModel" required type="text" placeholder="es. Unit D/LAB" class="${cls}" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">${lbl}</label>
+              <input id="sellSize" required type="text" placeholder="es. 5.0 m² / 6'0&quot;" class="${cls}" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Anno *</label>
+              <input id="sellYear" required type="number" value="2025" class="${cls}" />
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function updateSellFoilUnit() {
+      const part = document.getElementById('sellFoilPart').value;
+      const lbl = document.getElementById('sellFoilUnitLbl');
+      lbl.textContent = (part === 'Front' || part === 'Tail') ? 'Misura (cm²) *' : 'Misura (cm) *';
+    }
+
+    async function handlePublishListing(e) {
+      e.preventDefault();
+      if (state.isUploadingPhoto) {
+        showToast('Attendi il termine del caricamento delle foto...');
+        return;
+      }
+
+      const submitBtn = document.getElementById('sellSubmitBtn');
+      const cat = document.getElementById('sellCategory').value;
+      const foilPart = document.getElementById('sellFoilPart') ? document.getElementById('sellFoilPart').value : null;
+      const battery = document.getElementById('sellBattery') ? document.getElementById('sellBattery').value.trim() : null;
+      const propeller = document.getElementById('sellPropeller') ? document.getElementById('sellPropeller').value.trim() : null;
+      let size = document.getElementById('sellSize') ? document.getElementById('sellSize').value.trim() : `${battery} • ${propeller}`;
+
+      if (foilPart && !size.includes('cm')) {
+        size += (foilPart === 'Front' || foilPart === 'Tail') ? ' cm²' : ' cm';
+      }
+
+      const title = document.getElementById('sellTitle').value.trim();
+      const brand = document.getElementById('sellBrand').value.trim();
+      const model = document.getElementById('sellModel').value.trim();
+      const year = Number(document.getElementById('sellYear').value);
+      const price = Number(document.getElementById('sellPrice').value);
+      const country = document.getElementById('sellCountry').value.trim();
+      const city = document.getElementById('sellCity').value.trim();
+      const description = document.getElementById('sellDescription').value.trim();
+      const photosToSave = [...state.sellPhotos];
+
+      const editId = state.editingListingId;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Salvataggio in corso...';
+
+      try {
+        if (sb && state.user && !state.user.isDemo) {
+          const payload = {
+            title,
+            category: cat,
+            price,
+            brand,
+            size,
+            location: `${city}, ${country}`,
+            description,
+            images: photosToSave,
+            seller_name: state.user.name,
+            specs: { model, year, foilPart, battery, propeller, country, city }
+          };
+
+          if (editId) {
+            const { data, error } = await sb
+              .from('listings')
+              .update(payload)
+              .eq('id', editId)
+              .select()
+              .single();
+
+            if (error) {
+              showToast('Errore salvataggio Supabase: ' + error.message);
+              return;
+            }
+            const mapped = mapRowToListing(data);
+            const idx = listings.findIndex(l => String(l.id) === String(editId));
+            if (idx !== -1) listings[idx] = mapped;
+            showToast('Modifiche salvate su Supabase!');
+          } else {
+            payload.user_id = state.user.id;
+            const { data, error } = await sb
+              .from('listings')
+              .insert(payload)
+              .select()
+              .single();
+
+            if (error) {
+              showToast('Errore salvataggio Supabase: ' + error.message);
+              return;
+            }
+            listings.unshift(mapRowToListing(data));
+            showToast('Annuncio pubblicato su Supabase!');
+          }
+        } else {
+          if (editId) {
+            const idx = listings.findIndex(l => String(l.id) === String(editId));
+            if (idx !== -1) {
+              listings[idx] = {
+                ...listings[idx],
+                title, category: cat, foilPart, brand, model, battery, propeller, size, year, price, country, city, description,
+                photos: photosToSave
+              };
+            }
+            showToast('Modifiche salvate (modalità demo locale).');
+          } else {
+            listings.unshift({
+              id: 'local-' + Date.now(),
+              isMine: true,
+              ownerEmail: state.user ? state.user.email : 'demo@foilswap.it',
+              title, category: cat, foilPart, brand, model, battery, propeller, size, year, price, country, city, description,
+              photos: photosToSave,
+              seller: { name: state.user.name, email: state.user.email, initials: state.user.initials, rating: '5.0' },
+              createdAt: Date.now()
+            });
+            showToast('Annuncio pubblicato (modalità demo locale).');
+          }
+        }
+
+        state.editingListingId = null;
+        state.sellPhotos = [];
+        populateCountries();
+        closeModal('sellModal');
+        renderListings();
+        updateHeaderAuthUI();
+        if (state.user) refreshProfileModal();
+      } catch (err) {
+        showToast('Errore imprevisto: ' + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = state.editingListingId ? 'Salva modifiche' : 'Pubblica annuncio';
+      }
+    }
+  </script>
+</body>
+</html>
